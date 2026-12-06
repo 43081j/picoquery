@@ -245,6 +245,34 @@ export const testCases: TestCase[] = [
     }
   },
 
+  // Nesting syntax: index, with percent-encoded brackets
+  {
+    input: 'foo%5Bbar%5D=x&foo%5Bbaz%5D=y',
+    output: {foo: {bar: 'x', baz: 'y'}},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo%5b0%5d=x&foo%5b1%5d=y',
+    stringifyOutput: 'foo%5B0%5D=x&foo%5B1%5D=y',
+    output: {foo: ['x', 'y']},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo%5B%5D=x&foo%5B%5D=y',
+    output: {foo: ['x', 'y']},
+    options: {
+      nesting: true,
+      nestingSyntax: 'index',
+      arrayRepeat: true,
+      arrayRepeatSyntax: 'bracket'
+    }
+  },
+  {
+    input: 'foo=%5Bbar%5D',
+    output: {foo: '[bar]'},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+
   // Nesting syntax: dot
   {
     input: 'foo.0=x&foo.1=y',
@@ -316,6 +344,11 @@ export const testCases: TestCase[] = [
   {
     input: 'foo.bar=x&foo.baz=y',
     output: {foo: {bar: 'x', baz: 'y'}},
+    options: {nesting: true, nestingSyntax: 'js'}
+  },
+  {
+    input: 'foo.bar%5B0%5D.baz=x',
+    output: {foo: {bar: [{baz: 'x'}]}},
     options: {nesting: true, nestingSyntax: 'js'}
   },
   {

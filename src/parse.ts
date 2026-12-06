@@ -51,6 +51,40 @@ function computeKeySlice(
 }
 
 /**
+ * Rewrites percent-encoded brackets (`%5B`, `%5D`, either case) in keys to
+ * literal brackets, so the scanner doesn't need to look for them per character.
+ * Values are left untouched.
+ */
+function decodeKeyBrackets(
+  input: string,
+  charDelimiter: number,
+  start: number
+): string {
+  let result = '';
+  let last = start;
+  let inKey = true;
+
+  for (let i = start; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+
+    if (c === charDelimiter) {
+      inKey = true;
+    } else if (c === 61) {
+      inKey = false;
+    } else if (c === 37 && inKey && input.charCodeAt(i + 1) === 53) {
+      const next = input.charCodeAt(i + 2) | 32;
+      if (next === 98 || next === 100) {
+        result += input.substring(last, i) + (next === 98 ? '[' : ']');
+        last = i + 3;
+        i += 2;
+      }
+    }
+  }
+
+  return input.substring(0, start) + result + input.substring(last);
+}
+
+/**
  * Parses a query string into an object
  * @param {string} input
  * @param {ParseOptions=} options
@@ -69,6 +103,8 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
   const charDelimiter =
     typeof delimiter === 'string' ? delimiter.charCodeAt(0) : delimiter;
   const isJsNestingSyntax = nestingSyntax === 'js';
+  const isBracketNesting =
+    nesting && (nestingSyntax === 'index' || isJsNestingSyntax);
 
   // Optimization: Use new Empty() instead of Object.create(null) for performance
   // v8 has a better optimization for initializing functions compared to Object
@@ -81,7 +117,7 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
   const createdArrays: unknown[][] | undefined =
     allowSparseArrays || !nesting ? undefined : [];
 
-  const inputLength = input.length;
+  let inputLength = input.length;
   let value = '';
   let startingIndex = -1;
   let equalityIndex = -1;
@@ -324,6 +360,18 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
     else if (c === 37) {
       if (equalityIndex > startingIndex) {
         shouldDecodeValue = true;
+      } else if (
+        isBracketNesting &&
+        input.charCodeAt(i + 1) === 53 &&
+        ((input.charCodeAt(i + 2) | 32) === 98 ||
+          (input.charCodeAt(i + 2) | 32) === 100)
+      ) {
+        // Percent-encoded brackets (`%5B`, `%5D`) in keys are brackets.
+        // Nothing before `i` changes, so rewrite the rest and re-read `i`.
+        input = decodeKeyBrackets(input, charDelimiter, i);
+        inputLength = input.length;
+        i--;
+        continue;
       } else {
         shouldDecodeKey = true;
       }
