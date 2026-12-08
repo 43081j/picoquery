@@ -99,11 +99,31 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
   let c = 0;
   let arrayRepeatBracketIndex = -1;
   let prevIndex = -1;
+  let prevStart = -1;
   let prevChar = -1;
+  let tokenEnd = 0;
 
   // Have a boundary of input.length + 1 to access last pair inside the loop.
   for (let i = 0; i < inputLength + 1; i++) {
     c = i !== inputLength ? input.charCodeAt(i) : charDelimiter;
+    tokenEnd = i;
+
+    // Treat encoded brackets ('%5B' and '%5D') in keys as literal brackets
+    if (
+      c === 37 &&
+      equalityIndex <= startingIndex &&
+      i + 2 < inputLength &&
+      input.charCodeAt(i + 1) === 53
+    ) {
+      const nextChar = input.charCodeAt(i + 2) | 0x20;
+      if (nextChar === 98) {
+        c = 91;
+        tokenEnd = i + 2;
+      } else if (nextChar === 100) {
+        c = 93;
+        tokenEnd = i + 2;
+      }
+    }
 
     // Handle '&' and end of line to pass the current values to result
     if (c === charDelimiter) {
@@ -190,7 +210,7 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
     else if (c === 93) {
       if (arrayRepeat && arrayRepeatSyntax === 'bracket') {
         if (prevChar === 91) {
-          arrayRepeatBracketIndex = prevIndex;
+          arrayRepeatBracketIndex = prevStart;
         }
       }
 
@@ -224,7 +244,7 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
           shouldDecodeKey = false;
         }
 
-        keySeparatorIndex = i;
+        keySeparatorIndex = tokenEnd;
         keyIsDot = false;
       }
     }
@@ -299,7 +319,7 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
           keyIsDot = false;
         }
 
-        keySeparatorIndex = i;
+        keySeparatorIndex = tokenEnd;
       }
     }
     // Check '='
@@ -329,8 +349,15 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
       }
     }
 
-    prevIndex = i;
+    // Encoded bracket which wasn't used as a separator stays in the key
+    if (tokenEnd !== i && keySeparatorIndex !== tokenEnd) {
+      shouldDecodeKey = true;
+    }
+
+    prevStart = i;
+    prevIndex = tokenEnd;
     prevChar = c;
+    i = tokenEnd;
   }
 
   // its fine we allocated the sparse arrays since they wont take up much
