@@ -457,6 +457,71 @@ export const testCases: TestCase[] = [
     options: {nesting: true, nestingSyntax: 'index'}
   },
 
+  // Encoded brackets in keys
+  {
+    input: 'foo%5Bbar%5D=x',
+    output: {foo: {bar: 'x'}},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo%5bbar%5d=x',
+    stringifyOutput: 'foo%5Bbar%5D=x',
+    output: {foo: {bar: 'x'}},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo%5Bbar%5D%5Bbaz%5D=x',
+    output: {foo: {bar: {baz: 'x'}}},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo%5B0%5D=x&foo%5B1%5D=y',
+    output: {foo: ['x', 'y']},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo[bar%5D=x&foo%5Bbaz]=y',
+    stringifyOutput: 'foo%5Bbar%5D=x&foo%5Bbaz%5D=y',
+    output: {foo: {bar: 'x', baz: 'y'}},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'f%20o%5Bb%20r%5D=x',
+    output: {'f o': {'b r': 'x'}},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo.bar%5Bbaz%5D=x',
+    stringifyOutput: 'foo.bar.baz=x',
+    output: {foo: {bar: {baz: 'x'}}},
+    options: {nesting: true, nestingSyntax: 'js'}
+  },
+  {
+    input: 'foo%5B%5D=x&foo%5B%5D=y',
+    output: {foo: ['x', 'y']},
+    options: {arrayRepeat: true, arrayRepeatSyntax: 'bracket'}
+  },
+  {
+    input: 'foo%5Bbar%5D=x',
+    output: {'foo[bar]': 'x'},
+    options: {nesting: true, nestingSyntax: 'dot'}
+  },
+  {
+    input: 'foo%5Bbar%5D=x',
+    output: {'foo[bar]': 'x'},
+    options: {nesting: false}
+  },
+  {
+    input: 'foo%255Bbar%255D=x',
+    output: {'foo%5Bbar%5D': 'x'},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+  {
+    input: 'foo=%5Bbar%5D',
+    output: {foo: '[bar]'},
+    options: {nesting: true, nestingSyntax: 'index'}
+  },
+
   // Delimiter: ;
   {
     input: 'foo=x;bar=y',
